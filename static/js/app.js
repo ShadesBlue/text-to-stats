@@ -1,29 +1,6 @@
 // StatSpeak - Main JavaScript
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Theme toggle
-    const themeToggle = document.getElementById('themeToggle');
-    if (themeToggle) {
-        const savedTheme = localStorage.getItem('theme') || 'light';
-        document.documentElement.setAttribute('data-bs-theme', savedTheme);
-        updateThemeIcon(savedTheme);
-
-        themeToggle.addEventListener('click', () => {
-            const current = document.documentElement.getAttribute('data-bs-theme');
-            const next = current === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-bs-theme', next);
-            localStorage.setItem('theme', next);
-            updateThemeIcon(next);
-        });
-    }
-
-    function updateThemeIcon(theme) {
-        const icon = themeToggle.querySelector('i');
-        if (icon) {
-            icon.className = theme === 'dark' ? 'bi bi-sun-fill me-1' : 'bi bi-moon-fill me-1';
-        }
-    }
-
     // Keyboard shortcut: Ctrl+Enter to submit
     const commandInput = document.getElementById('commandInput');
     if (commandInput) {
@@ -32,8 +9,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('analysisForm').submit();
             }
         });
-
-        // Focus command input on page load
         commandInput.focus();
     }
+
+    // Smooth fade-in for cards on scroll
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.card').forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(10px)';
+        card.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        observer.observe(card);
+    });
 });

@@ -2,48 +2,52 @@
 {% block title %}StatSpeak - Analysis{% endblock %}
 
 {% block content %}
-<div class="row">
-    <!-- Left sidebar: Data info & variables -->
-    <div class="col-lg-3 mb-4">
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-primary text-white">
-                <i class="bi bi-table me-1"></i> Dataset Info
+<div class="row fade-in">
+    <!-- Left sidebar -->
+    <div class="col-lg-3 col-xl-2 mb-4">
+        <!-- Dataset Info -->
+        <div class="card sidebar-card mb-3">
+            <div class="card-header">
+                <i class="bi bi-database me-1"></i> Dataset
             </div>
-            <div class="card-body">
-                <table class="table table-sm mb-0">
-                    <tr><td class="text-muted">Rows</td><td class="fw-bold">{{ shape[0] }}</td></tr>
-                    <tr><td class="text-muted">Columns</td><td class="fw-bold">{{ shape[1] }}</td></tr>
-                </table>
+            <div class="card-body py-2 px-3">
+                <div class="d-flex gap-2 flex-wrap">
+                    <span class="badge-stat badge-rows">
+                        <i class="bi bi-list-ol me-1"></i>{{ shape[0] }} rows
+                    </span>
+                    <span class="badge-stat badge-cols">
+                        <i class="bi bi-layout-three-columns me-1"></i>{{ shape[1] }} cols
+                    </span>
+                </div>
             </div>
         </div>
 
-        <div class="card shadow-sm border-0 mb-3">
-            <div class="card-header bg-success text-white">
-                <i class="bi bi-list-ul me-1"></i> Variables
+        <!-- Variables -->
+        <div class="card sidebar-card mb-3">
+            <div class="card-header">
+                <i class="bi bi-braces me-1"></i> Variables
             </div>
             <div class="card-body p-0">
                 <div class="list-group list-group-flush variable-list">
                     {% for col in columns %}
-                    <button type="button" class="list-group-item list-group-item-action py-1 px-3 var-btn"
+                    <button type="button" class="list-group-item list-group-item-action var-btn"
                             data-var="{{ col.name }}">
-                        <small>
-                            {% if col.dtype == 'numeric' %}
-                                <i class="bi bi-hash text-primary me-1"></i>
-                            {% else %}
-                                <i class="bi bi-fonts text-warning me-1"></i>
-                            {% endif %}
-                            {{ col.name }}
-                            <span class="text-muted">({{ col.dtype }})</span>
-                        </small>
+                        <span class="var-icon {{ col.dtype }}">
+                            {% if col.dtype == 'numeric' %}#
+                            {% elif col.dtype == 'datetime' %}<i class="bi bi-calendar3"></i>
+                            {% else %}Aa{% endif %}
+                        </span>
+                        <span>{{ col.name }}</span>
                     </button>
                     {% endfor %}
                 </div>
             </div>
         </div>
 
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-info text-white">
-                <i class="bi bi-lightbulb me-1"></i> Quick Actions
+        <!-- Quick Actions -->
+        <div class="card sidebar-card mb-3">
+            <div class="card-header">
+                <i class="bi bi-lightning-fill me-1"></i> Quick Actions
             </div>
             <div class="card-body p-2">
                 <div class="d-grid gap-1">
@@ -57,7 +61,7 @@
                         <i class="bi bi-exclamation-triangle me-1"></i>Missing Values
                     </button>
                     <button class="btn btn-outline-primary btn-sm quick-cmd" data-cmd="normality">
-                        <i class="bi bi-bell-fill me-1"></i>Normality Tests
+                        <i class="bi bi-bell me-1"></i>Normality Tests
                     </button>
                     <button class="btn btn-outline-primary btn-sm quick-cmd" data-cmd="outliers">
                         <i class="bi bi-bullseye me-1"></i>Detect Outliers
@@ -65,41 +69,60 @@
                 </div>
             </div>
         </div>
+
+        <!-- AI Suggestions -->
+        {% if suggestions %}
+        <div class="card sidebar-card">
+            <div class="card-header">
+                <i class="bi bi-stars me-1" style="color:var(--accent-purple)"></i> AI Suggests
+            </div>
+            <div class="card-body p-2">
+                {% for s in suggestions %}
+                <div class="ai-suggestion" data-cmd="{{ s.command }}">
+                    <div class="cmd">{{ s.command }}</div>
+                    <div class="desc">{{ s.description }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </div>
 
-    <!-- Main content area -->
-    <div class="col-lg-9">
-        <!-- Command input -->
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body">
+    <!-- Main content -->
+    <div class="col-lg-9 col-xl-10">
+        <!-- Command bar -->
+        <div class="card mb-4" style="border-color: rgba(88,166,255,0.15);">
+            <div class="card-body py-3">
                 <form method="POST" id="analysisForm">
                     <div class="input-group input-group-lg">
-                        <span class="input-group-text bg-white">
-                            <i class="bi bi-terminal"></i>
+                        <span class="input-group-text">
+                            <i class="bi bi-terminal-fill" style="color:var(--accent-blue)"></i>
                         </span>
                         <input type="text" class="form-control" name="command" id="commandInput"
-                               placeholder="Type your analysis... e.g., 'regression of salary on experience and education'"
+                               placeholder="Ask anything... e.g. 'regression of salary on experience and education'"
                                value="{{ command or '' }}" autocomplete="off" required>
-                        <button type="button" class="btn btn-outline-danger" id="micBtn"
-                                title="Click to use voice input">
+                        <button type="button" class="btn" id="micBtn" title="Voice input">
                             <i class="bi bi-mic-fill"></i>
                         </button>
                         <button type="submit" class="btn btn-primary" id="runBtn">
                             <i class="bi bi-play-fill me-1"></i>Run
                         </button>
                     </div>
-                    <div id="voiceStatus" class="form-text d-none">
-                        <span class="text-danger"><i class="bi bi-record-circle me-1"></i>Listening...</span>
+                    <div id="voiceStatus" class="form-text d-none mt-1">
+                        <span style="color:var(--accent-red)">
+                            <i class="bi bi-record-circle me-1"></i>Listening... speak your analysis command
+                        </span>
                     </div>
                 </form>
 
                 <div class="mt-2">
                     <button class="btn btn-link btn-sm text-decoration-none" type="button"
-                            data-bs-toggle="collapse" data-bs-target="#helpPanel">
+                            data-bs-toggle="collapse" data-bs-target="#helpPanel"
+                            style="color:var(--text-muted); font-size:0.8rem;">
                         <i class="bi bi-question-circle me-1"></i>Show available commands
                     </button>
                     <div class="collapse" id="helpPanel">
-                        <div class="card card-body mt-2 bg-light">
+                        <div class="help-panel mt-2 p-3">
                             {{ help_text|safe }}
                         </div>
                     </div>
@@ -107,44 +130,55 @@
             </div>
         </div>
 
+        <!-- Error -->
+        {% if error %}
+        <div class="alert alert-danger fade-in mb-4">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i>{{ error }}
+        </div>
+        {% endif %}
+
         <!-- Results -->
         {% if result %}
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-clipboard-data me-2"></i>Results</h5>
-                <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+        <div class="card mb-4 fade-in" style="border-color: rgba(63,185,80,0.2);">
+            <div class="card-header d-flex justify-content-between align-items-center"
+                 style="background:transparent; color:var(--accent-green);">
+                <span><i class="bi bi-clipboard-data me-2"></i>RESULTS</span>
+                <button class="btn btn-outline-secondary btn-sm" onclick="window.print()" style="font-size:0.75rem;">
                     <i class="bi bi-printer me-1"></i>Print
                 </button>
             </div>
             <div class="card-body results-panel">
                 {{ result|safe }}
+
+                {% if ai_explanation %}
+                <div class="ai-explanation">
+                    <div class="ai-badge"><i class="bi bi-stars"></i> AI Interpretation</div>
+                    <div>{{ ai_explanation }}</div>
+                </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}
 
         {% if plot %}
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white">
-                <h5 class="mb-0"><i class="bi bi-image me-2"></i>Visualization</h5>
+        <div class="card mb-4 fade-in">
+            <div class="card-header" style="background:transparent; color:var(--text-secondary);">
+                <i class="bi bi-bar-chart-line me-2"></i>VISUALIZATION
             </div>
-            <div class="card-body text-center">
-                <img src="{{ plot }}" class="img-fluid rounded shadow-sm" alt="Analysis Plot"
-                     style="max-width: 100%;">
+            <div class="card-body text-center plot-container p-3">
+                <img src="{{ plot }}" alt="Analysis Plot">
             </div>
         </div>
         {% endif %}
 
-        {% if error %}
-        <div class="alert alert-danger">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error }}
-        </div>
-        {% endif %}
-
-        <!-- Data preview -->
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-table me-2"></i>Data Preview</h5>
-                <span class="badge bg-secondary">First 100 rows</span>
+        <!-- Data Preview -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center"
+                 style="background:transparent; color:var(--text-secondary);">
+                <span><i class="bi bi-table me-2"></i>DATA PREVIEW</span>
+                <span class="badge-stat" style="background:rgba(139,148,158,0.1);color:var(--text-muted);">
+                    First 100 rows
+                </span>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -153,17 +187,17 @@
             </div>
         </div>
 
-        <!-- Analysis history -->
+        <!-- History -->
         {% if history %}
-        <div class="card shadow-sm border-0 mt-4">
-            <div class="card-header bg-white">
-                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Command History</h5>
+        <div class="card">
+            <div class="card-header" style="background:transparent; color:var(--text-secondary);">
+                <i class="bi bi-clock-history me-2"></i>COMMAND HISTORY
             </div>
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     {% for h in history %}
                     <button type="button" class="list-group-item list-group-item-action history-cmd">
-                        <small><i class="bi bi-chevron-right me-1"></i>{{ h }}</small>
+                        <i class="bi bi-chevron-right me-1" style="color:var(--text-muted);font-size:0.7rem;"></i>{{ h }}
                     </button>
                     {% endfor %}
                 </div>
@@ -194,14 +228,12 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
         if (isListening) {
             recognition.stop();
             isListening = false;
-            micBtn.classList.remove('btn-danger');
-            micBtn.classList.add('btn-outline-danger');
+            micBtn.classList.remove('recording');
             voiceStatus.classList.add('d-none');
         } else {
             recognition.start();
             isListening = true;
-            micBtn.classList.remove('btn-outline-danger');
-            micBtn.classList.add('btn-danger');
+            micBtn.classList.add('recording');
             voiceStatus.classList.remove('d-none');
         }
     });
@@ -216,19 +248,16 @@ if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
 
     recognition.onend = () => {
         isListening = false;
-        micBtn.classList.remove('btn-danger');
-        micBtn.classList.add('btn-outline-danger');
+        micBtn.classList.remove('recording');
         voiceStatus.classList.add('d-none');
         if (commandInput.value.trim()) {
             document.getElementById('analysisForm').submit();
         }
     };
 
-    recognition.onerror = (event) => {
-        console.error('Speech recognition error:', event.error);
+    recognition.onerror = () => {
         isListening = false;
-        micBtn.classList.remove('btn-danger');
-        micBtn.classList.add('btn-outline-danger');
+        micBtn.classList.remove('recording');
         voiceStatus.classList.add('d-none');
     };
 } else {
@@ -244,7 +273,15 @@ document.querySelectorAll('.quick-cmd').forEach(btn => {
     });
 });
 
-// Variable buttons - insert into command
+// AI suggestion commands
+document.querySelectorAll('.ai-suggestion').forEach(el => {
+    el.addEventListener('click', () => {
+        commandInput.value = el.dataset.cmd;
+        document.getElementById('analysisForm').submit();
+    });
+});
+
+// Variable buttons
 document.querySelectorAll('.var-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const varName = btn.dataset.var;
@@ -252,8 +289,8 @@ document.querySelectorAll('.var-btn').forEach(btn => {
         const pos = input.selectionStart || input.value.length;
         const before = input.value.substring(0, pos);
         const after = input.value.substring(pos);
-        const separator = before.length > 0 && !before.endsWith(' ') ? ' ' : '';
-        input.value = before + separator + varName + after;
+        const sep = before.length > 0 && !before.endsWith(' ') ? ' ' : '';
+        input.value = before + sep + varName + after;
         input.focus();
     });
 });

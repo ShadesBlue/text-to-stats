@@ -2,6 +2,7 @@
 
 A powerful statistical software that lets users type or speak
 analysis commands in plain English and get professional results.
+Powered by Groq AI for intelligent natural language understanding.
 """
 
 import os
@@ -13,6 +14,7 @@ import pyreadstat
 from flask import Flask, flash, redirect, render_template, request, url_for
 from werkzeug.utils import secure_filename
 
+from analysis.ai_assistant import ai_explain_results, ai_parse_command, ai_suggest_analyses
 from analysis.parser import get_help_text, parse_command
 from analysis.statistics import (
     anova_test,
@@ -65,9 +67,12 @@ os.makedirs(RESULT_FOLDER, exist_ok=True)
 
 app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+
 # In-memory storage for sessions
 DATA_STORE = {}
 HISTORY_STORE = {}
+SUGGESTIONS_STORE = {}
 
 
 def allowed_file(filename):
@@ -104,6 +109,17 @@ def get_column_info(df):
             dtype = "categorical"
         info.append({"name": col, "dtype": dtype})
     return info
+
+
+def get_df_info(df):
+    """Get a brief summary of the DataFrame for AI context."""
+    num_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+    cat_cols = df.select_dtypes(exclude=[np.number]).columns.tolist()
+    return (
+        f"{len(df)} rows, {len(df.columns)} columns. "
+        f"Numeric: {num_cols[:10]}{'...' if len(num_cols) > 10 else ''}. "
+        f"Categorical: {cat_cols[:10]}{'...' if len(cat_cols) > 10 else ''}."
+    )
 
 
 VISUALIZATION_COMMANDS = {
@@ -157,6 +173,12 @@ ANALYSIS_COMMANDS = {
 }
 
 
+@app.context_processor
+def inject_ai_status():
+    """Make AI status available to all templates."""
+    return {"ai_enabled": bool(GROQ_API_KEY)}
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     if request.method == "POST":
@@ -186,6 +208,14 @@ def index():
         DATA_STORE[session_id] = df
         HISTORY_STORE[session_id] = []
 
+        # Generate AI suggestions for this dataset
+        if GROQ_API_KEY:
+            col_info = get_column_info(df)
+            col_list = [{"name": c["name"], "type": c["dtype"]} for c in col_info]
+            suggestions = ai_suggest_analyses(col_list, get_df_info(df))
+            if suggestions:
+                SUGGESTIONS_STORE[session_id] = suggestions
+
         return redirect(url_for("analyze", sid=session_id))
 
     return render_template("index.html")
@@ -210,7 +240,9 @@ def analyze(sid):
     plot_url = None
     error = None
     command = None
+    ai_explanation = None
     history = HISTORY_STORE.get(sid, [])
+    suggestions = SUGGESTIONS_STORE.get(sid, [])
 
     if request.method == "POST":
         command = request.form.get("command", "").strip()
@@ -225,7 +257,29 @@ def analyze(sid):
             history = HISTORY_STORE[sid]
 
             try:
-                analysis_type, params = parse_command(command, df.columns.tolist())
+                # Try AI parsing first, fall back to regex
+                analysis_type = None
+                params = {}
+
+                if GROQ_API_KEY:
+                    col_list = [{"name": c["name"], "type": c["dtype"]} for c in columns]
+                    ai_result = ai_parse_command(command, col_list, get_df_info(df))
+                    if ai_result and "analysis_type" in ai_result:
+                        analysis_type = ai_result["analysis_type"]
+                        params = {
+                            "variables": ai_result.get("variables", []),
+                            "dependent": ai_result.get("dependent"),
+                            "independent": ai_result.get("independent", []),
+                            "group_vars": ai_result.get("group_vars", []),
+                            "correlation_type": ai_result.get("correlation_type", "pearson"),
+                            "test_value": ai_result.get("test_value", 0),
+                            "time_var": ai_result.get("time_var"),
+                            "event_var": ai_result.get("event_var"),
+                        }
+
+                # Fall back to regex parsing
+                if analysis_type is None:
+                    analysis_type, params = parse_command(command, df.columns.tolist())
 
                 if analysis_type is None:
                     error = (
@@ -243,6 +297,10 @@ def analyze(sid):
                     result, plot_data = ANALYSIS_COMMANDS[analysis_type](df, params)
                     if plot_data is not None:
                         plot_url = generate_analysis_plot(plot_data)
+
+                    # Get AI explanation of results
+                    if result and GROQ_API_KEY:
+                        ai_explanation = ai_explain_results(analysis_type, result, command)
                 else:
                     error = f"Analysis type '{analysis_type}' is not yet implemented."
 
@@ -260,6 +318,8 @@ def analyze(sid):
         command=command,
         help_text=get_help_text(),
         history=history,
+        ai_explanation=ai_explanation,
+        suggestions=suggestions,
     )
 
 

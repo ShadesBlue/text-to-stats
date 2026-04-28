@@ -1,8 +1,13 @@
 # StatSpeak - Text-to-Statistics
 
-A powerful statistical analysis web application that lets users type or speak analysis commands in plain English. Combines features of R, Stata, and SPSS in a simple web interface.
+A powerful statistical analysis web application that lets users type or speak analysis commands in plain English. Combines features of R, Stata, and SPSS in a beautiful dark-themed web interface, powered by Groq AI.
 
 ## Features
+
+### AI-Powered Analysis
+- **Smart Command Parsing** - Groq AI understands natural language commands and maps them to the right statistical tests
+- **AI Explanations** - Get plain-English interpretations of your results
+- **Smart Suggestions** - AI analyzes your dataset and suggests relevant analyses
 
 ### Statistical Analyses
 - **Descriptive Statistics** - Mean, median, mode, std dev, skewness, kurtosis
@@ -29,7 +34,7 @@ A powerful statistical analysis web application that lets users type or speak an
 ### Visualizations
 - Histograms, boxplots, scatter plots, bar charts, pie charts
 - Violin plots, density/KDE plots, heatmaps, line charts
-- Auto-generated plots for statistical analyses (residuals, Q-Q plots, etc.)
+- Auto-generated plots for statistical analyses
 
 ### Input Methods
 - **Text Input** - Type commands in plain English
@@ -48,12 +53,12 @@ A powerful statistical analysis web application that lets users type or speak an
 ### Local Development
 
 ```bash
-# Install dependencies
 pip install -r requirements.txt
 
-# Run the app
-python app.py
+# Set your Groq API key (optional, enables AI features)
+export GROQ_API_KEY=your_key_here
 
+python app.py
 # Visit http://localhost:5000
 ```
 
@@ -64,18 +69,14 @@ python app.py
 3. Click **New > Web Service**
 4. Connect your GitHub repo
 5. Render will auto-detect the `render.yaml` blueprint
-6. Click **Deploy**
-
-Or use the blueprint:
-1. Click **New > Blueprint**
-2. Connect your repo
-3. Render will use `render.yaml` to configure everything
+6. Add your `GROQ_API_KEY` environment variable in Render settings
+7. Click **Deploy**
 
 ### Docker
 
 ```bash
 docker build -t statspeak .
-docker run -p 5000:5000 statspeak
+docker run -p 5000:5000 -e GROQ_API_KEY=your_key_here statspeak
 ```
 
 ## Example Commands
@@ -102,6 +103,7 @@ outliers of salary
 ## Tech Stack
 
 - **Backend**: Flask, pandas, NumPy, SciPy, scikit-learn, statsmodels, lifelines
-- **Frontend**: Bootstrap 5, Web Speech API
+- **AI**: Groq (Llama 3.3 70B) for natural language understanding
+- **Frontend**: Bootstrap 5, Web Speech API, custom dark theme
 - **Visualization**: Matplotlib, Seaborn
 - **Deployment**: Render / Docker / Gunicorn

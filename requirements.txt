@@ -11,3 +11,4 @@ lifelines>=0.27
 factor-analyzer>=0.5
 werkzeug>=3.0
 gunicorn>=21.0
+groq>=0.4

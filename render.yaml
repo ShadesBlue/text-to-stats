@@ -9,3 +9,5 @@ services:
         value: "3.11.6"
       - key: SECRET_KEY
         generateValue: true
+      - key: GROQ_API_KEY
+        sync: false
