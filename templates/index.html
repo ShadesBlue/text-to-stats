@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}StatSpeak - Statistical Analysis Reimagined{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <!-- Hero -->
+        <div class="hero-section fade-in">
+            <h1 class="hero-title">StatSpeak</h1>
+            <p class="hero-subtitle">
+                Type or speak your statistical analysis in plain English.
+                Powered by AI and the same techniques used in R, Stata, and SPSS.
+            </p>
+        </div>
+
+        <!-- Upload Card -->
+        <div class="upload-card text-center fade-in mb-5" id="uploadZone">
+            <div class="upload-icon">
+                <i class="bi bi-cloud-arrow-up-fill"></i>
+            </div>
+            <h4 class="mb-2" style="color: var(--text-primary); font-weight: 600;">Upload Your Dataset</h4>
+            <p style="color: var(--text-muted); font-size: 0.9rem;" class="mb-4">
+                Drag & drop or click to browse. Supports CSV, Excel, SPSS, and Stata formats.
+            </p>
+
+            <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                <div class="mb-3">
+                    <input type="file" class="form-control" name="file"
+                           accept=".csv,.xlsx,.xls,.sav,.dta" required id="fileInput"
+                           style="max-width: 400px; margin: 0 auto;">
+                </div>
+
+                <div id="fileInfo" class="d-none mb-3">
+                    <div class="alert alert-info py-2 d-inline-block">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>
+                        <span id="fileName"></span>
+                        <span style="color: var(--text-muted);"> &middot; <span id="fileSize"></span></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg px-5" id="uploadBtn">
+                    <i class="bi bi-rocket-takeoff me-2"></i>Launch Analysis
+                </button>
+            </form>
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="row g-3 mb-5 fade-in">
+            <div class="col-6 col-md-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon blue"><i class="bi bi-mic-fill"></i></div>
+                    <h5>Voice Input</h5>
+                    <p>Speak your analysis naturally</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon green"><i class="bi bi-graph-up-arrow"></i></div>
+                    <h5>30+ Tests</h5>
+                    <p>Regression, ANOVA, PCA & more</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon purple"><i class="bi bi-stars"></i></div>
+                    <h5>AI Powered</h5>
+                    <p>Smart command understanding</p>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="feature-card h-100">
+                    <div class="feature-icon orange"><i class="bi bi-palette2"></i></div>
+                    <h5>Rich Charts</h5>
+                    <p>Publication-ready visuals</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        document.getElementById('fileInfo').classList.remove('d-none');
+        document.getElementById('fileName').textContent = file.name;
+        const size = file.size > 1048576
+            ? (file.size / 1048576).toFixed(1) + ' MB'
+            : (file.size / 1024).toFixed(1) + ' KB';
+        document.getElementById('fileSize').textContent = size;
+    }
+});
+
+document.getElementById('uploadForm').addEventListener('submit', function() {
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+});
+
+// Drag & drop
+const zone = document.getElementById('uploadZone');
+['dragenter','dragover'].forEach(e => zone.addEventListener(e, (ev) => {
+    ev.preventDefault(); zone.classList.add('dragover');
+}));
+['dragleave','drop'].forEach(e => zone.addEventListener(e, (ev) => {
+    ev.preventDefault(); zone.classList.remove('dragover');
+}));
+zone.addEventListener('drop', (ev) => {
+    const files = ev.dataTransfer.files;
+    if (files.length) {
+        document.getElementById('fileInput').files = files;
+        document.getElementById('fileInput').dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %}
